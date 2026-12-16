@@ -21,6 +21,7 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   phone?: string;
+  phoneVerified: boolean;
   emailVerified: boolean;
   isActive: boolean;
   roles: UserRole[];

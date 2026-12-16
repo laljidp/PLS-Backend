@@ -30,6 +30,7 @@ function toAuthUser(doc: UserDocument): AuthUser {
     firstName: doc.firstName,
     lastName: doc.lastName,
     phone: doc.phone,
+    phoneVerified: doc.phoneVerified ?? false,
     emailVerified: doc.emailVerified,
     isActive: doc.isActive,
     roles: [...doc.roles],
@@ -42,6 +43,7 @@ export interface CreateUserInput {
   firstName: string;
   lastName: string;
   phone?: string;
+  phoneVerified?: boolean;
   passwordHash: string | null;
   emailVerified?: boolean;
 }
@@ -71,6 +73,7 @@ export class UsersRepository {
       firstName: input.firstName.trim(),
       lastName: input.lastName.trim(),
       phone: input.phone?.trim(),
+      phoneVerified: input.phoneVerified ?? false,
       passwordHash: input.passwordHash,
       emailVerified: input.emailVerified ?? false,
       roles: ['customer'],
@@ -92,6 +95,19 @@ export class UsersRepository {
       .findOne({ email: normalizeEmail(email) })
       .exec();
     return doc ? toAuthUser(doc) : null;
+  }
+
+  async findByPhone(phone: string): Promise<AuthUser | null> {
+    const doc = await this.userModel.findOne({ phone }).exec();
+    return doc ? toAuthUser(doc) : null;
+  }
+
+  async markPhoneVerified(id: string, phone: string): Promise<boolean> {
+    if (!Types.ObjectId.isValid(id)) return false;
+    const res = await this.userModel
+      .updateOne({ _id: id, phone }, { $set: { phoneVerified: true } })
+      .exec();
+    return res.matchedCount === 1;
   }
 
   /** Used exclusively for credential verification during sign-in & password reset. */
@@ -154,7 +170,10 @@ export class UsersRepository {
     const update: Record<string, unknown> = {};
     if (input.firstName !== undefined) update.firstName = input.firstName.trim();
     if (input.lastName !== undefined) update.lastName = input.lastName.trim();
-    if (input.phone !== undefined) update.phone = input.phone.trim();
+    if (input.phone !== undefined) {
+      update.phone = input.phone.trim();
+      update.phoneVerified = false;
+    }
 
     const doc = await this.userModel
       .findByIdAndUpdate(id, { $set: update }, { new: true })

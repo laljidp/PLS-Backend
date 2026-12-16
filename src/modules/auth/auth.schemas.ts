@@ -19,7 +19,7 @@ export const signUpSchema = z.object({
   password: strongPasswordSchema,
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().min(1).max(80),
-  phone: z.string().trim().min(6).max(30).optional(),
+  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in E.164 format'),
 });
 export type SignUpDto = z.infer<typeof signUpSchema>;
 
@@ -28,6 +28,12 @@ export const signInSchema = z.object({
   password: z.string().min(1),
 });
 export type SignInDto = z.infer<typeof signInSchema>;
+
+export const verifyPhoneSchema = z.object({
+  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/),
+  code: z.string().trim().regex(/^\d{6}$/),
+});
+export type VerifyPhoneDto = z.infer<typeof verifyPhoneSchema>;
 
 export const tokenRequestSchema = z.object({
   email: z.email(),

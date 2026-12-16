@@ -12,7 +12,6 @@ import {
 import {
   CurrentSession,
   CurrentUser,
-  EmailVerificationService,
   Public,
   SessionService,
   SignInService,
@@ -27,6 +26,7 @@ import {
   type SignUpDto,
 } from '../auth.schemas.js';
 import { CredentialsService } from '../services/credentials.service.js';
+import { PhoneOtpService } from '../services/phone-otp.service.js';
 
 @Controller('auth')
 export class AuthController {
@@ -34,7 +34,7 @@ export class AuthController {
     private readonly credentialsService: CredentialsService,
     private readonly signInService: SignInService,
     private readonly sessionService: SessionService,
-    private readonly emailVerificationService: EmailVerificationService,
+    private readonly phoneOtpService: PhoneOtpService,
   ) {}
 
   @Public()
@@ -42,9 +42,8 @@ export class AuthController {
   @Post('sign-up')
   async signUp(@Body({ schema: signUpSchema }) body: SignUpDto) {
     const user = await this.credentialsService.register(body);
-    await this.emailVerificationService.send({ id: user.id, email: user.email });
-    await this.signInService.signIn(user.id, { method: 'password' });
-    return { user };
+    const expiresAt = await this.phoneOtpService.send(user.id, user.phone!);
+    return { phoneVerificationRequired: true, phone: user.phone, expiresAt };
   }
 
   @Public()

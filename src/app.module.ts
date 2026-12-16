@@ -9,7 +9,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { MongoExceptionFilter } from './common/filters/mongo-exception.filter.js';
 import { appConfig } from './config/app.config.js';
-import { authConfig } from './config/auth.config.js';
+import { authConfig, smsConfig } from './config/auth.config.js';
 import { databaseConfig } from './config/database.config.js';
 import { validateEnv } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -27,7 +27,7 @@ import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, databaseConfig, authConfig],
+      load: [appConfig, databaseConfig, authConfig, smsConfig],
       validate: validateEnv,
       expandVariables: true,
     }),
@@ -73,10 +73,6 @@ import { WishlistsModule } from './modules/wishlists/wishlists.module.js';
             encryption: {
               keys: [configService.getOrThrow<string>('auth.totpEncryptionKey')],
             },
-          },
-          emailVerification: {
-            url: `${appUrl}/auth/verify-email`,
-            ttl: '24h',
           },
           passwordReset: {
             url: `${appUrl}/auth/reset-password`,

@@ -16,6 +16,10 @@ export class CredentialsService {
     if (existing) {
       throw new ConflictException('Email already registered');
     }
+    const existingPhone = await this.usersRepository.findByPhone(input.phone);
+    if (existingPhone) {
+      throw new ConflictException('Phone number already registered');
+    }
     const passwordHash = await this.passwordHasher.hash(input.password);
     return this.usersRepository.create({
       email: input.email,
@@ -34,6 +38,9 @@ export class CredentialsService {
     const found = await this.usersRepository.findCredentials(email);
     const valid = await this.passwordHasher.verify(password, found?.passwordHash);
     if (!valid || !found?.passwordHash) {
+      return null;
+    }
+    if (!found.user.phoneVerified) {
       return null;
     }
 

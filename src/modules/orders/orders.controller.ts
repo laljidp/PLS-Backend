@@ -56,7 +56,7 @@ const updateStatusSchema = z.object({
 export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  @Authenticate({ verifiedEmail: true })
+  @Authenticate()
   @Can(OrderPolicy, 'place')
   @Post()
   placeOrder(

@@ -11,6 +11,17 @@ export const envSchema = z.object({
   JWT_ISSUER: z.string().min(1).default('pls-clothing-api'),
   JWT_AUDIENCE: z.string().min(1).default('pls-clothing-clients'),
   TOTP_ENCRYPTION_KEY: z.string().min(32, 'TOTP_ENCRYPTION_KEY must be at least 32 characters'),
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  TWILIO_FROM_NUMBER: z.string().optional(),
+}).superRefine((env, ctx) => {
+  const twilioValues = [env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN, env.TWILIO_FROM_NUMBER];
+  if (twilioValues.some(Boolean) && !twilioValues.every(Boolean)) {
+    ctx.addIssue({ code: 'custom', path: ['TWILIO_ACCOUNT_SID'], message: 'Set all three Twilio variables together' });
+  }
+  if (env.NODE_ENV === 'production' && !twilioValues.every(Boolean)) {
+    ctx.addIssue({ code: 'custom', path: ['TWILIO_ACCOUNT_SID'], message: 'Twilio SMS configuration is required in production' });
+  }
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

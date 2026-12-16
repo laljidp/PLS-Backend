@@ -65,8 +65,11 @@ export class User {
   @Prop({ required: true, trim: true, maxlength: 80 })
   lastName: string;
 
-  @Prop({ trim: true, maxlength: 30 })
+  @Prop({ trim: true, maxlength: 30, unique: true, sparse: true })
   phone?: string;
+
+  @Prop({ default: false })
+  phoneVerified: boolean;
 
   @Prop({
     type: [String],

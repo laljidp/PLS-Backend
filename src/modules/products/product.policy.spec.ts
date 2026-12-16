@@ -10,6 +10,7 @@ const customer: AuthUser = {
   firstName: 'Cust',
   lastName: 'Omer',
   emailVerified: true,
+  phoneVerified: true,
   isActive: true,
   roles: ['customer'],
   addresses: [],

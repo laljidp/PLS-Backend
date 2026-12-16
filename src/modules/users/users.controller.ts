@@ -12,7 +12,6 @@ import {
 import {
   Authenticate,
   CurrentUser,
-  EmailVerificationService,
 } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { z } from 'zod';
@@ -24,7 +23,7 @@ import { UsersRepository } from './users.repository.js';
 const updateProfileSchema = z.object({
   firstName: z.string().trim().min(1).max(80).optional(),
   lastName: z.string().trim().min(1).max(80).optional(),
-  phone: z.string().trim().min(6).max(30).optional(),
+  phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/).optional(),
 });
 
 const addressSchema = z.object({
@@ -48,7 +47,6 @@ const changeEmailSchema = z.object({
 export class UsersController {
   constructor(
     private readonly usersRepository: UsersRepository,
-    private readonly emailVerificationService: EmailVerificationService,
   ) {}
 
   @Can(UserPolicy, 'viewSelf')
@@ -111,10 +109,6 @@ export class UsersController {
     if (!updated) {
       throw new NotFoundException('User not found');
     }
-    await this.emailVerificationService.send({
-      id: updated.id,
-      email: updated.email,
-    });
     return updated;
   }
 }

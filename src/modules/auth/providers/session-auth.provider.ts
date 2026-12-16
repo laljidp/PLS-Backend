@@ -17,7 +17,8 @@ export class SessionAuthProvider extends SessionCookieProvider<AuthUser> {
     registry.registerProvider(this, { order: 0 });
   }
 
-  validate(session: SessionRecord): Promise<AuthUser | null> {
-    return this.usersRepository.findById(session.userId);
+  async validate(session: SessionRecord): Promise<AuthUser | null> {
+    const user = await this.usersRepository.findById(session.userId);
+    return user?.phoneVerified ? user : null;
   }
 }

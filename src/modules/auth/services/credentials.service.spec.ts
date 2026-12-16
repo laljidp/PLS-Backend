@@ -10,7 +10,9 @@ const mockUser: AuthUser = {
   email: 'alice@example.com',
   firstName: 'Alice',
   lastName: 'Doe',
+  phone: '+14155550123',
   emailVerified: false,
+  phoneVerified: true,
   isActive: true,
   roles: ['customer'],
   addresses: [],
@@ -20,6 +22,7 @@ describe('CredentialsService', () => {
   let service: CredentialsService;
   let usersRepository: {
     findByEmail: ReturnType<typeof vi.fn>;
+    findByPhone: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     findCredentials: ReturnType<typeof vi.fn>;
     updatePasswordHash: ReturnType<typeof vi.fn>;
@@ -34,6 +37,7 @@ describe('CredentialsService', () => {
   beforeEach(() => {
     usersRepository = {
       findByEmail: vi.fn(),
+      findByPhone: vi.fn(),
       create: vi.fn(),
       findCredentials: vi.fn(),
       updatePasswordHash: vi.fn(),
@@ -52,6 +56,7 @@ describe('CredentialsService', () => {
 
   it('registers a new user with a hashed password', async () => {
     usersRepository.findByEmail.mockResolvedValue(null);
+    usersRepository.findByPhone.mockResolvedValue(null);
     passwordHasher.hash.mockResolvedValue('$scrypt$hashed');
     usersRepository.create.mockResolvedValue(mockUser);
 
@@ -60,6 +65,7 @@ describe('CredentialsService', () => {
       password: 'StrongPassword!123',
       firstName: 'Alice',
       lastName: 'Doe',
+      phone: '+14155550123',
     });
 
     expect(created).toEqual(mockUser);
@@ -67,6 +73,7 @@ describe('CredentialsService', () => {
     expect(usersRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'alice@example.com',
+        phone: '+14155550123',
         passwordHash: '$scrypt$hashed',
       }),
     );
@@ -78,6 +85,7 @@ describe('CredentialsService', () => {
     await expect(
       service.register({
         email: 'alice@example.com',
+        phone: '+14155550123',
         password: 'StrongPassword!123',
         firstName: 'Alice',
         lastName: 'Doe',

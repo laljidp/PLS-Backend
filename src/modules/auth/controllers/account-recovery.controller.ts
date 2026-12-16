@@ -6,54 +6,56 @@ import {
   Post,
 } from '@nestjs/common';
 import {
-  CurrentUser,
-  EmailVerificationService,
   PasswordResetService,
   Public,
+  SignInService,
 } from '@nestjs/authentication';
-import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
-import type { AuthUser } from '../../users/user.interface.js';
+import { UsersRepository } from '../../users/users.repository.js';
+import { PhoneOtpService } from '../services/phone-otp.service.js';
 import {
   emailSchema,
   resetPasswordSchema,
-  verifyEmailSchema,
+  verifyPhoneSchema,
   type EmailDto,
   type ResetPasswordDto,
-  type VerifyEmailDto,
+  type VerifyPhoneDto,
 } from '../auth.schemas.js';
 
 @Controller('auth')
 export class AccountRecoveryController {
   constructor(
-    private readonly emailVerificationService: EmailVerificationService,
     private readonly passwordResetService: PasswordResetService,
+    private readonly phoneOtpService: PhoneOtpService,
+    private readonly usersRepository: UsersRepository,
+    private readonly signInService: SignInService,
   ) {}
 
-  @Can.Anyone()
+  @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @Post('email/verification')
+  @Post('phone/otp')
   @HttpCode(202)
-  async resendVerification(@CurrentUser() user: AuthUser) {
-    if (user.emailVerified) {
-      return { alreadyVerified: true };
+  async resendPhoneOtp(@Body({ schema: verifyPhoneSchema.pick({ phone: true }) }) body: { phone: string }) {
+    const user = await this.usersRepository.findByPhone(body.phone);
+    if (user && !user.phoneVerified) {
+      await this.phoneOtpService.send(user.id, body.phone);
     }
-    const { expiresAt } = await this.emailVerificationService.send({
-      id: user.id,
-      email: user.email,
-    });
-    return { sent: true, expiresAt };
+    return { accepted: true, message: 'If the phone number needs verification, a code has been sent.' };
   }
 
   @Public()
-  @Post('email/verify')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('phone/verify')
   @HttpCode(200)
-  async verifyEmail(@Body({ schema: verifyEmailSchema }) body: VerifyEmailDto) {
-    const verified = await this.emailVerificationService.verify(body.token);
+  async verifyPhone(@Body({ schema: verifyPhoneSchema }) body: VerifyPhoneDto) {
+    const verified = await this.phoneOtpService.verify(body.phone, body.code);
     if (!verified) {
-      throw new BadRequestException('Invalid or expired verification token');
+      throw new BadRequestException('Invalid or expired phone verification code');
     }
-    return { verified: true, email: verified.email };
+    const user = await this.usersRepository.findByPhone(body.phone);
+    if (!user) throw new BadRequestException('Phone number is not available');
+    const { session } = await this.signInService.signIn(user.id, { method: 'password' });
+    return { verified: true, user: session.mfa === 'pending' ? undefined : user, mfaRequired: session.mfa === 'pending' };
   }
 
   @Public()

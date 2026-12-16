@@ -13,6 +13,7 @@ const owner: AuthUser = {
   firstName: 'Owner',
   lastName: 'User',
   emailVerified: true,
+  phoneVerified: true,
   isActive: true,
   roles: ['customer'],
   addresses: [],
