@@ -16,7 +16,6 @@ export const strongPasswordSchema = z
 
 export const signUpSchema = z.object({
   email: z.email(),
-  password: strongPasswordSchema,
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().min(1).max(80),
   phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in E.164 format'),

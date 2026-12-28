@@ -54,8 +54,34 @@ export class AccountRecoveryController {
     }
     const user = await this.usersRepository.findByPhone(body.phone);
     if (!user) throw new BadRequestException('Phone number is not available');
-    const { session } = await this.signInService.signIn(user.id, { method: 'password' });
+    if (user.roles.includes('staff') || user.roles.includes('admin') || !user.roles.includes('customer')) {
+      return { verified: true, signInRequired: true };
+    }
+    const { session } = await this.signInService.signIn(user.id, { method: 'phone-otp' });
     return { verified: true, user: session.mfa === 'pending' ? undefined : user, mfaRequired: session.mfa === 'pending' };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('phone/sign-in/otp')
+  @HttpCode(202)
+  async requestSignInOtp(@Body({ schema: verifyPhoneSchema.pick({ phone: true }) }) body: { phone: string }) {
+    await this.phoneOtpService.sendForSignIn(body.phone);
+    return { accepted: true, message: 'If an eligible account exists, a code has been sent.' };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('phone/sign-in/verify')
+  @HttpCode(200)
+  async verifySignInOtp(@Body({ schema: verifyPhoneSchema }) body: VerifyPhoneDto) {
+    const user = await this.phoneOtpService.verifyForSignIn(body.phone, body.code);
+    const { session } = await this.signInService.signIn(user.id, { method: 'phone-otp' });
+    return {
+      verified: true,
+      user: session.mfa === 'pending' ? undefined : user,
+      mfaRequired: session.mfa === 'pending',
+    };
   }
 
   @Public()

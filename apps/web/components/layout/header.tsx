@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/cn';
+import { ProfileMenu } from '@/components/auth/profile-menu';
+import type { AuthUser } from '@/lib/auth-api';
 
 export type NavLink = { label: string; href: string };
 
@@ -16,8 +18,11 @@ export type HeaderProps = {
   activeHref?: string;
   wishlistCount?: number;
   bagCount?: number;
+  user?: AuthUser | null;
+  authLoading?: boolean;
   onSearch?: (query: string) => void;
   onSignIn?: () => void;
+  onSignedOut?: () => void;
   onWishlistClick?: () => void;
   onBagClick?: () => void;
 };
@@ -28,12 +33,16 @@ export function Header({
   activeHref,
   wishlistCount = 0,
   bagCount = 0,
+  user = null,
+  authLoading = false,
   onSearch,
   onSignIn,
+  onSignedOut,
   onWishlistClick,
   onBagClick,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const search = (className: string) => (
     <form
@@ -111,16 +120,36 @@ export function Header({
 
         <div className="ml-auto flex items-center gap-gutter-sm xl:ml-0">
           {search('hidden w-52 md:block')}
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-sm:size-10 max-sm:px-0"
-            onClick={onSignIn}
-            aria-label="Sign in with OTP"
-          >
-            <FaUser className="size-4" aria-hidden />
-            <span className="max-sm:hidden">Sign In / OTP</span>
-          </Button>
+          <div className="relative">
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-sm:size-10 max-sm:px-0"
+              loading={authLoading}
+              onClick={() => {
+                if (authLoading) return;
+                if (user) setProfileOpen((value) => !value);
+                else onSignIn?.();
+              }}
+              aria-expanded={user ? profileOpen : undefined}
+              aria-label={authLoading ? 'Checking account status' : user ? `Account for ${user.firstName} ${user.lastName}` : 'Sign in with OTP'}
+            >
+              {!authLoading && <>
+                <FaUser className="size-4" aria-hidden />
+                <span className="max-sm:hidden">{user ? user.firstName : 'Sign In / OTP'}</span>
+              </>}
+            </Button>
+            {user && profileOpen && (
+              <ProfileMenu
+                user={user}
+                onClose={() => setProfileOpen(false)}
+                onSignedOut={() => {
+                  setProfileOpen(false);
+                  onSignedOut?.();
+                }}
+              />
+            )}
+          </div>
           <Button
             variant="outline"
             size="icon"

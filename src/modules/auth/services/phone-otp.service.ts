@@ -31,6 +31,38 @@ export class PhoneOtpService {
     }
     if (user.phoneVerified) throw new BadRequestException('Phone number is already verified');
 
+    return this.issue(phone, userId);
+  }
+
+  /** Sends a sign-in code only to verified accounts; the endpoint stays generic for unknown numbers. */
+  async sendForSignIn(phone: string): Promise<void> {
+    const user = await this.usersRepository.findByPhone(phone);
+    if (user?.phoneVerified && user.isActive && this.isCustomer(user.roles)) {
+      await this.issue(phone, user.id);
+    }
+  }
+
+  async verify(phone: string, code: string): Promise<boolean> {
+    const userId = await this.consume(phone, code);
+    const verified = await this.usersRepository.markPhoneVerified(userId, phone);
+    return verified;
+  }
+
+  async verifyForSignIn(phone: string, code: string) {
+    const userId = await this.consume(phone, code);
+    const user = await this.usersRepository.findByPhone(phone);
+    if (!user || user.id !== userId || !user.phoneVerified || !user.isActive || !this.isCustomer(user.roles)) {
+      throw new BadRequestException('Invalid or expired phone verification code');
+    }
+    await this.usersRepository.updateLastLogin(user.id);
+    return user;
+  }
+
+  private isCustomer(roles: string[]): boolean {
+    return roles.includes('customer') && !roles.includes('staff') && !roles.includes('admin');
+  }
+
+  private async issue(phone: string, userId: string): Promise<Date> {
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     const expiresAt = new Date(Date.now() + OTP_TTL_MS);
     await this.otpModel.findOneAndUpdate(
@@ -42,7 +74,7 @@ export class PhoneOtpService {
     return expiresAt;
   }
 
-  async verify(phone: string, code: string): Promise<boolean> {
+  private async consume(phone: string, code: string): Promise<string> {
     const record = await this.otpModel.findOne({ phone }).exec();
     if (!record || record.expiresAt.getTime() <= Date.now() || record.attempts >= MAX_ATTEMPTS) {
       throw new BadRequestException('Invalid or expired phone verification code');
@@ -53,10 +85,8 @@ export class PhoneOtpService {
       await this.otpModel.updateOne({ _id: record._id }, { $inc: { attempts: 1 } }).exec();
       throw new BadRequestException('Invalid or expired phone verification code');
     }
-
-    const verified = await this.usersRepository.markPhoneVerified(record.userId, phone);
     await this.otpModel.deleteOne({ _id: record._id }).exec();
-    return verified;
+    return record.userId;
   }
 
   private hash(code: string): string {

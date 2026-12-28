@@ -20,24 +20,23 @@ export class CredentialsService {
     if (existingPhone) {
       throw new ConflictException('Phone number already registered');
     }
-    const passwordHash = await this.passwordHasher.hash(input.password);
     return this.usersRepository.create({
       email: input.email,
       firstName: input.firstName,
       lastName: input.lastName,
       phone: input.phone,
-      passwordHash,
+      passwordHash: null,
     });
   }
 
-  /**
-   * Verifies email + password in constant-ish time (dummy scrypt hash when
-   * account is missing) and transparently upgrades legacy hash costs.
-   */
+  /** Verifies staff/admin password credentials and upgrades legacy hash costs. */
   async verify(email: string, password: string): Promise<AuthUser | null> {
     const found = await this.usersRepository.findCredentials(email);
     const valid = await this.passwordHasher.verify(password, found?.passwordHash);
-    if (!valid || !found?.passwordHash) {
+    const passwordRole = found?.user.roles.some(
+      (role) => role === 'staff' || role === 'admin',
+    );
+    if (!valid || !found?.passwordHash || !passwordRole) {
       return null;
     }
     if (!found.user.phoneVerified) {

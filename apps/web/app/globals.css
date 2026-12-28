@@ -266,6 +266,42 @@
     transition-timing-function: var(--ease-surface-exit);
 }
 
+@keyframes auth-overlay-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes auth-overlay-exit {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+@keyframes auth-modal-enter {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes auth-modal-exit {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+
+@utility animate-auth-overlay-enter {
+    animation: auth-overlay-enter 180ms ease-out both;
+}
+
+@utility animate-auth-overlay-exit {
+    animation: auth-overlay-exit 200ms ease-in both;
+}
+
+@utility animate-auth-modal-enter {
+    animation: auth-modal-enter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@utility animate-auth-modal-exit {
+    animation: auth-modal-exit 180ms cubic-bezier(0.3, 0, 1, 1) both;
+}
+
 /* ------------------------------------------------------------------ */
 /* 4. Base styles                                                      */
 /* ------------------------------------------------------------------ */

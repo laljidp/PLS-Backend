@@ -21,7 +21,7 @@ export class AuthPasswordResetHandler extends PasswordResetHandler {
 
   async findUser(email: string): Promise<PasswordResetAccount | null> {
     const found = await this.usersRepository.findCredentials(email);
-    if (!found) {
+    if (!found || !this.canUsePassword(found.user.roles)) {
       return null;
     }
     return {
@@ -38,7 +38,13 @@ export class AuthPasswordResetHandler extends PasswordResetHandler {
     );
   }
 
-  updatePassword(userId: string, passwordHash: string): Promise<void> {
-    return this.usersRepository.updatePasswordHash(userId, passwordHash);
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    const user = await this.usersRepository.findById(userId);
+    if (!user || !this.canUsePassword(user.roles)) return;
+    await this.usersRepository.updatePasswordHash(userId, passwordHash);
+  }
+
+  private canUsePassword(roles: string[]): boolean {
+    return roles.includes('staff') || roles.includes('admin');
   }
 }
